@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">TomarAlerta</string>
+    <string name="login_insert_email">Inserir Email</string>
+    <string name="login_email">Email</string>
+    <string name="login_insert_password">Inserir Palavra-passe</string>
+    <string name="login_password">Palavra-passe</string>
+    <string name="login_btn">Aceder</string>
+    <string name="login_empty_emailOrPassword">Preencha o email e a palavra-passe.</string>
+    <string name="login_error">Ocorreu um erro no login.</string>
+    <string name="login_register">Não tem conta? Pode criar uma aqui.</string>
+    <string name="login_translate">Mudar idioma</string>
+    <string name="login_server_error">Não foi possível ligar ao servidor</string>
 </resources>
