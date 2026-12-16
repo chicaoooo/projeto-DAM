@@ -38,6 +38,10 @@ class LoginActivity : AppCompatActivity() {
             doLogin()
         }
 
+        binding.btnRegister.setOnClickListener {
+            startActivity(Intent(this, RegistoActivity::class.java))
+        }
+
         binding.btnTranslate.setOnClickListener {
             showLanguageDialog()
         }

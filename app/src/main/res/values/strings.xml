@@ -13,4 +13,17 @@
     <string name="login_invalid_credentials">Email ou palavra-passe incorretos.</string>
     <string name="main_welcome">Olá, %1$s!</string>
     <string name="main_logout">Terminar sessão</string>
+    <string name="register_title">Criar conta</string>
+    <string name="register_name">Nome</string>
+    <string name="register_confirm">Confirmar palavra-passe</string>
+    <string name="register_password_help">Mínimo de 8 caracteres</string>
+    <string name="register_btn">Criar conta</string>
+    <string name="register_back">Já tenho conta</string>
+    <string name="register_empty_fields">Preencha todos os campos.</string>
+    <string name="register_invalid_email">Introduza um email válido.</string>
+    <string name="register_short_password">A palavra-passe deve ter pelo menos 8 caracteres.</string>
+    <string name="register_long_password">A palavra-passe é demasiado longa.</string>
+    <string name="register_password_mismatch">As palavras-passe não coincidem.</string>
+    <string name="register_email_exists">Este email já está registado.</string>
+    <string name="register_error">Não foi possível criar a conta.</string>
 </resources>
