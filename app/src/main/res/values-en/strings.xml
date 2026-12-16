@@ -26,4 +26,11 @@
     <string name="register_password_mismatch">The passwords do not match.</string>
     <string name="register_email_exists">This email is already registered.</string>
     <string name="register_error">Could not create the account.</string>
+    <string name="biometric_option">Sign in with fingerprint</string>
+    <string name="biometric_question">Do you want to use your fingerprint to open the app?</string>
+    <string name="biometric_yes">Turn on</string>
+    <string name="biometric_no">Not now</string>
+    <string name="biometric_confirm">Confirm your fingerprint</string>
+    <string name="biometric_unlock">Sign in to TomarAlerta</string>
+    <string name="biometric_use_password">Use password</string>
 </resources>

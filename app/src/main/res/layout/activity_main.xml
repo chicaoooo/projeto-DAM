@@ -14,12 +14,26 @@
         android:layout_marginHorizontal="32dp"
         android:gravity="center"
         android:textSize="24sp"
-        app:layout_constraintBottom_toTopOf="@id/btn_logout"
+        app:layout_constraintBottom_toTopOf="@id/switch_biometric"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_chainStyle="packed"
         tools:text="Olá, Ana!" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/switch_biometric"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="@string/biometric_option"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/btn_logout"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/txt_welcome"
+        app:switchPadding="16dp"
+        tools:visibility="visible" />
 
     <Button
         android:id="@+id/btn_logout"
@@ -30,6 +44,6 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/txt_welcome" />
+        app:layout_constraintTop_toBottomOf="@id/switch_biometric" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

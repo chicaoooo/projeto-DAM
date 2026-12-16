@@ -20,12 +20,15 @@ import java.io.IOException
 class LoginActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityLoginBinding
+    private lateinit var biometria: Biometria
 
     override fun onCreate(savedInstanceState: Bundle?){
         super.onCreate(savedInstanceState)
 
-        // Se já houver uma sessão guardada, não é preciso voltar a fazer login
-        if (Sessao(this).estaIniciada()) {
+        // Se já houver uma sessão guardada, não é preciso voltar a fazer login,
+        // a não ser que o utilizador queira confirmar a impressão digital
+        val sessao = Sessao(this)
+        if (sessao.estaIniciada() && !sessao.biometriaAtiva) {
             openMain()
             return
         }
@@ -45,6 +48,33 @@ class LoginActivity : AppCompatActivity() {
         binding.btnTranslate.setOnClickListener {
             showLanguageDialog()
         }
+
+        biometria = Biometria(
+            this,
+            onSucesso = {
+                Sessao.desbloqueada = true
+                openMain()
+            },
+            onErro = { mensagem ->
+                binding.txtError.text = mensagem
+                binding.txtError.visibility = View.VISIBLE
+            }
+        )
+
+        // Há uma sessão guardada, mas protegida pela impressão digital
+        if (sessao.estaIniciada() && Biometria.disponivel(this)) {
+            binding.btnBiometric.visibility = View.VISIBLE
+            binding.btnBiometric.setOnClickListener { pedirBiometria() }
+            // pedir logo ao abrir, mas não outra vez se o ecrã rodar
+            if (savedInstanceState == null) pedirBiometria()
+        }
+    }
+
+    /**
+     * Pede a impressão digital; em alternativa, o utilizador pode usar a palavra-passe
+     */
+    private fun pedirBiometria() {
+        biometria.pedir(R.string.biometric_unlock, R.string.biometric_use_password)
     }
 
     /**

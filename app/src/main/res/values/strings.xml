@@ -26,4 +26,11 @@
     <string name="register_password_mismatch">As palavras-passe não coincidem.</string>
     <string name="register_email_exists">Este email já está registado.</string>
     <string name="register_error">Não foi possível criar a conta.</string>
+    <string name="biometric_option">Entrar com impressão digital</string>
+    <string name="biometric_question">Quer usar a impressão digital para abrir a app?</string>
+    <string name="biometric_yes">Ativar</string>
+    <string name="biometric_no">Agora não</string>
+    <string name="biometric_confirm">Confirme a sua impressão digital</string>
+    <string name="biometric_unlock">Entrar no TomarAlerta</string>
+    <string name="biometric_use_password">Usar palavra-passe</string>
 </resources>
