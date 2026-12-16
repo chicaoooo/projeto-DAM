@@ -13,6 +13,7 @@ class Sessao(context: Context) {
 
     // O token identifica o utilizador nos pedidos à API
     val token: String? get() = prefs.getString("token", null)
+    val autorizacao: String get() = "Bearer $token" // cabeçalho que a API espera receber
     val nome: String get() = prefs.getString("nome", null).orEmpty()
     val isAdmin: Boolean get() = prefs.getString("role", null) == "admin"
 

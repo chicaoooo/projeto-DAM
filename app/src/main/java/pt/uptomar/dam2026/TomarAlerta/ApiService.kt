@@ -6,7 +6,10 @@ import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
 
 /**
@@ -29,6 +32,20 @@ data class SessaoResponse(
 )
 
 /**
+ * Dados enviados à API para publicar uma ocorrência.
+ *      O autor não é enviado: a API descobre-o através do token.
+ */
+data class AlertaRequest(
+    val titulo: String,
+    val descricao: String,
+    val categoria: String,
+    val latitude: Double,
+    val longitude: Double,
+    val morada: String,
+    val fotoBase64: String
+)
+
+/**
  * Pedidos que a app pode fazer à API
  */
 interface ApiService {
@@ -37,6 +54,20 @@ interface ApiService {
 
     @POST("registo")
     suspend fun registar(@Body dados: RegistoRequest): Response<SessaoResponse>
+
+    // Os filtros com valor null não são enviados
+    @GET("alertas")
+    suspend fun listarAlertas(
+        @Header("Authorization") autorizacao: String,
+        @Query("estado") estado: String?,
+        @Query("categoria") categoria: String?
+    ): Response<List<Alerta>>
+
+    @POST("alertas")
+    suspend fun criarAlerta(
+        @Header("Authorization") autorizacao: String,
+        @Body dados: AlertaRequest
+    ): Response<Alerta>
 }
 
 /**
@@ -51,6 +82,7 @@ object ApiClient {
     private val http = OkHttpClient.Builder()
         .connectTimeout(TIMEOUT_SEGUNDOS, TimeUnit.SECONDS)
         .readTimeout(TIMEOUT_SEGUNDOS, TimeUnit.SECONDS)
+        .writeTimeout(TIMEOUT_SEGUNDOS, TimeUnit.SECONDS)
         .build()
 
     val api: ApiService = Retrofit.Builder()

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/action_refresh"
+        android:title="@string/main_refresh" />
+
+    <!-- Só fica visível se o telemóvel tiver alguma impressão digital registada -->
+    <item
+        android:id="@+id/action_biometric"
+        android:checkable="true"
+        android:title="@string/biometric_option"
+        android:visible="false" />
+
+    <item
+        android:id="@+id/action_logout"
+        android:title="@string/main_logout" />
+
+</menu>

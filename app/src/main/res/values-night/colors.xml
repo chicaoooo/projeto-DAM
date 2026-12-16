@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cores dos estados, mais claras para se lerem no modo escuro -->
+    <color name="status_pending">#FFFBBF24</color>
+    <color name="status_in_progress">#FF93C5FD</color>
+    <color name="status_resolved">#FF86EFAC</color>
+</resources>
