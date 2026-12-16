@@ -10,4 +10,6 @@
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>
 -->
+    <!-- O token de sessão não deve sair do telemóvel -->
+    <exclude domain="sharedpref" path="sessao.xml" />
 </full-backup-content>

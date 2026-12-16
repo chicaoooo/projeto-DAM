@@ -10,4 +10,7 @@
     <string name="login_register">Don\'t have an account? Create one here.</string>
     <string name="login_translate">Change language</string>
     <string name="login_server_error">Could not connect to the server</string>
+    <string name="login_invalid_credentials">Incorrect email or password.</string>
+    <string name="main_welcome">Hello, %1$s!</string>
+    <string name="main_logout">Sign out</string>
 </resources>
