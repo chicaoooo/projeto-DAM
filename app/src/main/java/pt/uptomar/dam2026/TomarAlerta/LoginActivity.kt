@@ -1,13 +1,17 @@
 package pt.uptomar.dam2026.TomarAlerta
 
+import android.content.Intent
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import pt.uptomar.dam2026.TomarAlerta.databinding.ActivityLoginBinding
+import java.io.IOException
 
 /**
  * classe que permite ao utilizador fazer login com email e palavra-passe
@@ -19,6 +23,13 @@ class LoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?){
         super.onCreate(savedInstanceState)
+
+        // Se já houver uma sessão guardada, não é preciso voltar a fazer login
+        if (Sessao(this).estaIniciada()) {
+            openMain()
+            return
+        }
+
         binding = ActivityLoginBinding.inflate(layoutInflater)
 
         setContentView(binding.root)
@@ -42,7 +53,7 @@ class LoginActivity : AppCompatActivity() {
         val password = binding.editPassword.text.toString()
 
         if (email.isEmpty() || password.isEmpty()){
-            showLoginError()
+            showLoginError(R.string.login_empty_emailOrPassword)
         } else {
             showLoading()
             attemptLogin(email, password)
@@ -50,10 +61,10 @@ class LoginActivity : AppCompatActivity() {
     }
 
     /**
-     *  Mostra a mensagem de erro de login
+     *  Mostra a mensagem de erro indicada
      */
-    private fun showLoginError() {
-        binding.txtError.text = getString(R.string.login_error)
+    private fun showLoginError(@StringRes mensagem: Int) {
+        binding.txtError.text = getString(mensagem)
         binding.txtError.visibility = View.VISIBLE
     }
 
@@ -64,6 +75,8 @@ class LoginActivity : AppCompatActivity() {
         //alterar o estado da progressbar para visivel
         binding.progressBar.visibility = View.VISIBLE
         binding.txtError.visibility = View.GONE
+        // impedir que o utilizador envie o mesmo pedido várias vezes
+        binding.btnLogin.isEnabled = false
     }
 
     /**
@@ -72,15 +85,45 @@ class LoginActivity : AppCompatActivity() {
     private fun hideLoading() {
         //alterar o estado da progressbar para invisivel
         binding.progressBar.visibility = View.GONE
+        binding.btnLogin.isEnabled = true
     }
 
 
     /**
-     * Fazer login com as credenciais para a API para autenticar o utilizador.
+     * Envia as credenciais para a API.
+     *      Se forem aceites, guarda a sessão e abre o ecrã principal.
+     *      Caso contrário, mostra o erro correspondente.
      */
     private fun attemptLogin(email: String, password: String) {
-        //comunicar com a API para fazer o login
-        // hideLoading()
+        // a corrotina evita bloquear o ecrã enquanto espera pela resposta
+        lifecycleScope.launch {
+            try {
+                val resposta = ApiClient.api.login(LoginRequest(email, password))
+                val sessao = resposta.body()
+
+                if (resposta.isSuccessful && sessao != null) {
+                    Sessao(this@LoginActivity).guardar(sessao)
+                    openMain()
+                } else if (resposta.code() == 401) {
+                    showLoginError(R.string.login_invalid_credentials)
+                } else {
+                    showLoginError(R.string.login_error)
+                }
+            } catch (e: IOException) {
+                // sem internet, ou o servidor não respondeu a tempo
+                showLoginError(R.string.login_server_error)
+            } finally {
+                hideLoading()
+            }
+        }
+    }
+
+    /**
+     * Abre o ecrã principal e fecha o login, para o botão "voltar" não regressar a ele
+     */
+    private fun openMain() {
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
     }
 
     /**

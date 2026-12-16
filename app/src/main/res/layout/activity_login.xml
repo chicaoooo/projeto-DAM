@@ -70,24 +70,35 @@
         android:labelFor="@id/editPassword"
         android:text="@string/login_insert_password"
         app:layout_constraintTop_toBottomOf="@id/editEmail"
-        app:layout_constraintBottom_toTopOf="@id/editPassword"
-        app:layout_constraintStart_toStartOf="@id/editPassword" />
+        app:layout_constraintBottom_toTopOf="@id/layoutPassword"
+        app:layout_constraintStart_toStartOf="@id/layoutPassword" />
 
 
-    <EditText
-        android:id="@+id/editPassword"
+    <!-- O TextInputLayout acrescenta o botão do olho, que mostra ou esconde a palavra-passe -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/layoutPassword"
+        style="@style/Widget.Design.TextInputLayout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="32dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="32dp"
-        android:autofillHints="password"
-        android:hint="@string/login_password"
-        android:inputType="textPassword"
+        app:endIconMode="password_toggle"
+        app:hintEnabled="false"
         app:layout_constraintTop_toBottomOf="@id/lbl_password"
         app:layout_constraintBottom_toTopOf="@id/txt_error"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/editPassword"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autofillHints="password"
+            android:hint="@string/login_password"
+            android:inputType="textPassword" />
+
+    </com.google.android.material.textfield.TextInputLayout>
 
 
     <TextView
@@ -102,7 +113,7 @@
         android:textColor="@android:color/holo_red_dark"
         android:visibility="gone"
         tools:visibility="visible"
-        app:layout_constraintTop_toBottomOf="@id/editPassword"
+        app:layout_constraintTop_toBottomOf="@id/layoutPassword"
         app:layout_constraintBottom_toTopOf="@id/progressBar"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
