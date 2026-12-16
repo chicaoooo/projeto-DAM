@@ -15,7 +15,12 @@ import java.util.concurrent.TimeUnit
 data class LoginRequest(val email: String, val password: String)
 
 /**
- * Dados devolvidos pela API quando o login é aceite
+ * Dados enviados à API para criar uma conta
+ */
+data class RegistoRequest(val nome: String, val email: String, val password: String)
+
+/**
+ * Dados devolvidos pela API quando o login ou o registo são aceites
  */
 data class SessaoResponse(
     @SerializedName("access_token") val token: String,
@@ -29,6 +34,9 @@ data class SessaoResponse(
 interface ApiService {
     @POST("login")
     suspend fun login(@Body dados: LoginRequest): Response<SessaoResponse>
+
+    @POST("registo")
+    suspend fun registar(@Body dados: RegistoRequest): Response<SessaoResponse>
 }
 
 /**

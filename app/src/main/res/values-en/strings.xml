@@ -13,4 +13,17 @@
     <string name="login_invalid_credentials">Incorrect email or password.</string>
     <string name="main_welcome">Hello, %1$s!</string>
     <string name="main_logout">Sign out</string>
+    <string name="register_title">Create account</string>
+    <string name="register_name">Name</string>
+    <string name="register_confirm">Confirm password</string>
+    <string name="register_password_help">At least 8 characters</string>
+    <string name="register_btn">Create account</string>
+    <string name="register_back">I already have an account</string>
+    <string name="register_empty_fields">Please fill in all fields.</string>
+    <string name="register_invalid_email">Enter a valid email.</string>
+    <string name="register_short_password">The password must have at least 8 characters.</string>
+    <string name="register_long_password">The password is too long.</string>
+    <string name="register_password_mismatch">The passwords do not match.</string>
+    <string name="register_email_exists">This email is already registered.</string>
+    <string name="register_error">Could not create the account.</string>
 </resources>
