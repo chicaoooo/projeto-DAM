@@ -15,12 +15,13 @@ import androidx.core.location.LocationManagerCompat
 /**
  * Obtém a localização atual do telemóvel
  */
-object Localizacao {
+object LocationHelper {
 
     // O utilizador pode autorizar só a localização aproximada, por isso pedem-se as duas
-    val PERMISSOES = arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+    val PERMISSIONS = arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
 
-    fun temPermissao(context: Context): Boolean = PERMISSOES.any {
+    // basta uma das permissões estar autorizada
+    fun hasPermission(context: Context): Boolean = PERMISSIONS.any {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
     }
 
@@ -29,22 +30,27 @@ object Localizacao {
      *      Só deve ser chamada depois de confirmar que há permissão.
      */
     @SuppressLint("MissingPermission")
-    fun obter(context: Context, aoTerminar: (Location?) -> Unit) {
-        val gestor = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val fontes = buildList {
+    fun getCurrent(context: Context, onResult: (Location?) -> Unit) {
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val providers = buildList {
             // a partir do Android 12, o sistema combina GPS, Wi-Fi e rede móvel
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
             add(LocationManager.GPS_PROVIDER)
             add(LocationManager.NETWORK_PROVIDER)
         }
-        val fonte = fontes.find { it in gestor.allProviders && gestor.isProviderEnabled(it) }
+        /*
+         * Escolhe a primeira fonte de localização
+         * que existe no telemóvel e está ligada
+         */
+        val provider = providers.find { it in manager.allProviders && manager.isProviderEnabled(it) }
 
-        if (fonte == null || !LocationManagerCompat.isLocationEnabled(gestor)) {
-            aoTerminar(null)
+        if (provider == null || !LocationManagerCompat.isLocationEnabled(manager)) {
+            onResult(null)
             return
         }
+        // pede uma localização nova, em vez da última que ficou guardada
         LocationManagerCompat.getCurrentLocation(
-            gestor, fonte, null as CancellationSignal?, ContextCompat.getMainExecutor(context)
-        ) { aoTerminar(it) }
+            manager, provider, null as CancellationSignal?, ContextCompat.getMainExecutor(context)
+        ) { onResult(it) }
     }
 }

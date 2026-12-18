@@ -72,4 +72,14 @@
     <string name="report_missing_category">Choose a category.</string>
     <string name="report_missing_location">Your location is required.</string>
     <string name="report_error">Could not publish the report.</string>
+    <string name="detail_title">Report</string>
+    <string name="detail_no_photo">This report has no photo.</string>
+    <string name="detail_error">Could not load the report.</string>
+    <string name="detail_not_found">This report no longer exists.</string>
+    <string name="detail_delete">Delete post</string>
+    <string name="detail_delete_question">Do you really want to delete this post? This cannot be undone.</string>
+    <string name="detail_delete_confirm">Delete</string>
+    <string name="detail_deleted">Post deleted.</string>
+    <string name="detail_delete_error">Could not delete the post.</string>
+    <string name="detail_delete_forbidden">You can only delete your own posts.</string>
 </resources>

@@ -8,39 +8,40 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
-import pt.uptomar.dam2026.TomarAlerta.databinding.ActivityRegistoBinding
+import pt.uptomar.dam2026.TomarAlerta.databinding.ActivityRegisterBinding
 import java.io.IOException
 
 /**
  * Ecrã onde um novo utilizador cria a sua conta
  */
-class RegistoActivity : AppCompatActivity() {
+class RegisterActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityRegistoBinding
+    private lateinit var binding: ActivityRegisterBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityRegistoBinding.inflate(layoutInflater)
+        binding = ActivityRegisterBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.btnCreate.setOnClickListener { doRegisto() }
+        // botões do ecrã: criar a conta ou voltar ao login
+        binding.btnCreate.setOnClickListener { doRegister() }
         binding.btnBack.setOnClickListener { finish() }
     }
 
     /**
      * Lê os dados introduzidos e só os envia para a API se forem válidos
      */
-    private fun doRegisto() {
-        val nome = binding.editName.text.toString().trim()
+    private fun doRegister() {
+        val name = binding.editName.text.toString().trim()
         val email = binding.editEmail.text.toString().trim()
         val password = binding.editPassword.text.toString()
-        val confirmacao = binding.editConfirm.text.toString()
+        val confirmation = binding.editConfirm.text.toString()
 
-        val erro = validar(nome, email, password, confirmacao)
-        if (erro != null) {
-            showError(erro)
+        val error = validate(name, email, password, confirmation)
+        if (error != null) {
+            showError(error)
         } else {
-            attemptRegisto(RegistoRequest(nome, email, password))
+            attemptRegister(RegisterRequest(name, email, password))
         }
     }
 
@@ -49,15 +50,16 @@ class RegistoActivity : AppCompatActivity() {
      *      As regras da palavra-passe são as mesmas da API.
      */
     @StringRes
-    private fun validar(nome: String, email: String, password: String, confirmacao: String): Int? =
+    private fun validate(name: String, email: String, password: String, confirmation: String): Int? =
         when {
-            nome.isEmpty() || email.isEmpty() || password.isBlank() || confirmacao.isEmpty() ->
+            name.isEmpty() || email.isEmpty() || password.isBlank() || confirmation.isEmpty() ->
                 R.string.register_empty_fields
+            // verifica se o email tem um formato válido (ex: nome@dominio.pt)
             !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> R.string.register_invalid_email
             password.length < 8 -> R.string.register_short_password
             // a API aceita no máximo 72 bytes (as letras com acento ocupam 2)
             password.toByteArray().size > 72 -> R.string.register_long_password
-            password != confirmacao -> R.string.register_password_mismatch
+            password != confirmation -> R.string.register_password_mismatch
             else -> null
         }
 
@@ -65,17 +67,17 @@ class RegistoActivity : AppCompatActivity() {
      * Pede à API para criar a conta.
      *      Se for criada, guarda a sessão e entra logo na app.
      */
-    private fun attemptRegisto(dados: RegistoRequest) {
+    private fun attemptRegister(data: RegisterRequest) {
         setLoading(true)
         lifecycleScope.launch {
             try {
-                val resposta = ApiClient.api.registar(dados)
-                val sessao = resposta.body()
+                val response = ApiClient.api.register(data)
+                val session = response.body()
 
-                if (resposta.isSuccessful && sessao != null) {
-                    Sessao(this@RegistoActivity).guardar(sessao)
+                if (response.isSuccessful && session != null) {
+                    Session(this@RegisterActivity).save(session, data.email)
                     openMain()
-                } else if (resposta.code() == 400) {
+                } else if (response.code() == 400) {
                     // os dados já foram validados, por isso resta o email repetido
                     showError(R.string.register_email_exists)
                 } else {
@@ -90,18 +92,21 @@ class RegistoActivity : AppCompatActivity() {
         }
     }
 
-    private fun showError(@StringRes mensagem: Int) {
-        binding.txtError.setText(mensagem)
+    /*
+     * Mostra a mensagem de erro indicada por baixo do formulário
+     */
+    private fun showError(@StringRes message: Int) {
+        binding.txtError.setText(message)
         binding.txtError.isVisible = true
     }
 
     /**
      * Mostra ou esconde a barra de progresso e impede o envio repetido do pedido
      */
-    private fun setLoading(aCarregar: Boolean) {
-        binding.progressBar.isVisible = aCarregar
-        binding.btnCreate.isEnabled = !aCarregar
-        if (aCarregar) binding.txtError.isVisible = false
+    private fun setLoading(loading: Boolean) {
+        binding.progressBar.isVisible = loading
+        binding.btnCreate.isEnabled = !loading
+        if (loading) binding.txtError.isVisible = false
     }
 
     /**

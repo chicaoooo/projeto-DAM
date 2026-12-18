@@ -20,61 +20,66 @@ import java.io.IOException
 class LoginActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityLoginBinding
-    private lateinit var biometria: Biometria
+    private lateinit var biometrics: Biometrics
 
     override fun onCreate(savedInstanceState: Bundle?){
         super.onCreate(savedInstanceState)
 
         // Se já houver uma sessão guardada, não é preciso voltar a fazer login,
         // a não ser que o utilizador queira confirmar a impressão digital
-        val sessao = Sessao(this)
-        if (sessao.estaIniciada() && !sessao.biometriaAtiva) {
+        val session = Session(this)
+        if (session.isLoggedIn() && !session.biometricsEnabled) {
             openMain()
             return
         }
 
+        // liga o layout activity_login.xml a esta classe
         binding = ActivityLoginBinding.inflate(layoutInflater)
 
         setContentView(binding.root)
 
+        /*
+         * Ações dos botões do ecrã de login
+         */
         binding.btnLogin.setOnClickListener {
             doLogin()
         }
 
         binding.btnRegister.setOnClickListener {
-            startActivity(Intent(this, RegistoActivity::class.java))
+            startActivity(Intent(this, RegisterActivity::class.java))
         }
 
         binding.btnTranslate.setOnClickListener {
             showLanguageDialog()
         }
 
-        biometria = Biometria(
+        // prepara a impressão digital (tem de ser no onCreate)
+        biometrics = Biometrics(
             this,
-            onSucesso = {
-                Sessao.desbloqueada = true
+            onSuccess = {
+                Session.unlocked = true
                 openMain()
             },
-            onErro = { mensagem ->
-                binding.txtError.text = mensagem
+            onError = { message ->
+                binding.txtError.text = message
                 binding.txtError.visibility = View.VISIBLE
             }
         )
 
         // Há uma sessão guardada, mas protegida pela impressão digital
-        if (sessao.estaIniciada() && Biometria.disponivel(this)) {
+        if (session.isLoggedIn() && Biometrics.isAvailable(this)) {
             binding.btnBiometric.visibility = View.VISIBLE
-            binding.btnBiometric.setOnClickListener { pedirBiometria() }
+            binding.btnBiometric.setOnClickListener { requestBiometrics() }
             // pedir logo ao abrir, mas não outra vez se o ecrã rodar
-            if (savedInstanceState == null) pedirBiometria()
+            if (savedInstanceState == null) requestBiometrics()
         }
     }
 
     /**
      * Pede a impressão digital; em alternativa, o utilizador pode usar a palavra-passe
      */
-    private fun pedirBiometria() {
-        biometria.pedir(R.string.biometric_unlock, R.string.biometric_use_password)
+    private fun requestBiometrics() {
+        biometrics.request(R.string.biometric_unlock, R.string.biometric_use_password)
     }
 
     /**
@@ -97,8 +102,8 @@ class LoginActivity : AppCompatActivity() {
     /**
      *  Mostra a mensagem de erro indicada
      */
-    private fun showLoginError(@StringRes mensagem: Int) {
-        binding.txtError.text = getString(mensagem)
+    private fun showLoginError(@StringRes message: Int) {
+        binding.txtError.text = getString(message)
         binding.txtError.visibility = View.VISIBLE
     }
 
@@ -132,13 +137,13 @@ class LoginActivity : AppCompatActivity() {
         // a corrotina evita bloquear o ecrã enquanto espera pela resposta
         lifecycleScope.launch {
             try {
-                val resposta = ApiClient.api.login(LoginRequest(email, password))
-                val sessao = resposta.body()
+                val response = ApiClient.api.login(LoginRequest(email, password))
+                val session = response.body()
 
-                if (resposta.isSuccessful && sessao != null) {
-                    Sessao(this@LoginActivity).guardar(sessao)
+                if (response.isSuccessful && session != null) {
+                    Session(this@LoginActivity).save(session, email)
                     openMain()
-                } else if (resposta.code() == 401) {
+                } else if (response.code() == 401) {
                     showLoginError(R.string.login_invalid_credentials)
                 } else {
                     showLoginError(R.string.login_error)
@@ -169,11 +174,16 @@ class LoginActivity : AppCompatActivity() {
 
         // definir a predefinicao para pt
         val current = AppCompatDelegate.getApplicationLocales()[0]?.language ?: "pt"
+        // posição do idioma atual na lista, para aparecer selecionado
         val checked = codes.indexOf(current).coerceAtLeast(0)
 
         AlertDialog.Builder(this)
             .setTitle(R.string.login_translate)
             .setSingleChoiceItems(languages, checked) { dialog, which ->
+                /*
+                 * Muda o idioma de toda a app.
+                 * O Android recria os ecrãs com os textos no novo idioma.
+                 */
                 AppCompatDelegate.setApplicationLocales(
                     LocaleListCompat.forLanguageTags(codes[which])
                 )

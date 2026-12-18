@@ -13,26 +13,31 @@ import androidx.fragment.app.FragmentActivity
  *      A app nunca tem acesso à impressão digital: só sabe se a verificação passou.
  *      Deve ser criada no onCreate, para continuar a funcionar se o ecrã rodar.
  */
-class Biometria(
+class Biometrics(
     private val activity: FragmentActivity,
-    private val onSucesso: () -> Unit,
-    private val onErro: (CharSequence) -> Unit
+    private val onSuccess: () -> Unit,
+    private val onError: (CharSequence) -> Unit
 ) {
 
+    /*
+     * Janela do sistema que pede a impressão digital.
+     * O resultado chega aos métodos do AuthenticationCallback.
+     */
     private val prompt = BiometricPrompt(
         activity,
         ContextCompat.getMainExecutor(activity),
         object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                onSucesso()
+                // a impressão digital foi reconhecida
+                onSuccess()
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 // se foi o utilizador a cancelar, não é preciso mostrar um erro
-                val cancelado = errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
+                val cancelled = errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
                     errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
                     errorCode == BiometricPrompt.ERROR_CANCELED
-                if (!cancelado) onErro(errString)
+                if (!cancelled) onError(errString)
             }
         }
     )
@@ -40,11 +45,12 @@ class Biometria(
     /**
      * Abre a janela que pede a impressão digital
      */
-    fun pedir(@StringRes titulo: Int, @StringRes botaoCancelar: Int) {
+    fun request(@StringRes title: Int, @StringRes cancelButton: Int) {
         prompt.authenticate(
             BiometricPrompt.PromptInfo.Builder()
-                .setTitle(activity.getString(titulo))
-                .setNegativeButtonText(activity.getString(botaoCancelar))
+                .setTitle(activity.getString(title))
+                .setNegativeButtonText(activity.getString(cancelButton))
+                // só aceita biometria forte (impressão digital)
                 .setAllowedAuthenticators(BIOMETRIC_STRONG)
                 .build()
         )
@@ -54,7 +60,7 @@ class Biometria(
         /**
          * Indica se o telemóvel tem leitor e pelo menos uma impressão digital registada
          */
-        fun disponivel(context: Context): Boolean =
+        fun isAvailable(context: Context): Boolean =
             BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) ==
                 BiometricManager.BIOMETRIC_SUCCESS
     }
