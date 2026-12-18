@@ -28,27 +28,34 @@ import java.io.IOException
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private lateinit var sessao: Sessao
-    private lateinit var biometria: Biometria
-    private lateinit var opcaoBiometria: MenuItem
+    private lateinit var session: Session
+    private lateinit var biometrics: Biometrics
+    private lateinit var biometricsOption: MenuItem
 
-    private val adapter = AlertaAdapter()
+    // adapter da lista; tocar numa ocorrência abre o detalhe
+    private val adapter = AlertAdapter { alert -> openDetail(alert) }
 
     // Pedido em curso, para o cancelar se o utilizador mudar de filtro entretanto
-    private var pedido: Job? = null
+    private var loadJob: Job? = null
 
     // Abre o ecrã de nova ocorrência e atualiza a lista se alguma for publicada
-    private val novaOcorrencia =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { resultado ->
-            if (resultado.resultCode == RESULT_OK) carregarAlertas()
+    private val newReportLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) loadAlerts()
+        }
+
+    // Abre o detalhe de uma ocorrência e atualiza a lista se ela for apagada
+    private val detailLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) loadAlerts()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sessao = Sessao(this)
+        session = Session(this)
 
         // O Android pode reabrir este ecrã sem passar pelo login, por isso confirma-se aqui também
-        if (!sessao.estaIniciada() || sessao.estaBloqueada()) {
+        if (!session.isLoggedIn() || session.isLocked()) {
             openLogin()
             return
         }
@@ -56,6 +63,10 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        /*
+         * Deixa espaço para a barra de estado e a barra de navegação,
+         * para o conteúdo não ficar por baixo delas
+         */
         ViewCompat.setOnApplyWindowInsetsListener(binding.main) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
@@ -63,32 +74,35 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.listAlerts.adapter = adapter
-        binding.btnRetry.setOnClickListener { carregarAlertas() }
+        binding.btnRetry.setOnClickListener { loadAlerts() }
         binding.btnNew.setOnClickListener {
-            novaOcorrencia.launch(Intent(this, NovaOcorrenciaActivity::class.java))
+            newReportLauncher.launch(Intent(this, NewReportActivity::class.java))
         }
 
         setupMenu()
-        setupBiometria()
+        setupBiometrics()
 
         // A primeira opção de cada filtro mostra tudo. Ao serem criados, os filtros
         // avisam que têm uma opção escolhida, e é isso que carrega a lista ao abrir o ecrã
-        setupFiltro(binding.spinnerStatus, R.string.filter_all_statuses, Estado.entries.map { it.nome })
-        setupFiltro(binding.spinnerCategory, R.string.filter_all_categories, Categoria.entries.map { it.nome })
+        setupFilter(binding.spinnerStatus, R.string.filter_all_statuses, Status.entries.map { it.label })
+        setupFilter(binding.spinnerCategory, R.string.filter_all_categories, Category.entries.map { it.label })
     }
 
+    /*
+     * Prepara a barra do topo: mensagem de boas-vindas e opções do menu
+     */
     private fun setupMenu() {
-        binding.toolbar.subtitle = getString(R.string.main_welcome, sessao.nome)
+        binding.toolbar.subtitle = getString(R.string.main_welcome, session.name)
         binding.toolbar.inflateMenu(R.menu.menu_main)
-        opcaoBiometria = binding.toolbar.menu.findItem(R.id.action_biometric)
+        biometricsOption = binding.toolbar.menu.findItem(R.id.action_biometric)
 
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.action_refresh -> carregarAlertas()
+                R.id.action_refresh -> loadAlerts()
                 // só fica ligado depois de a impressão digital ser confirmada
-                R.id.action_biometric -> if (item.isChecked) guardarEscolha(false) else confirmarBiometria()
+                R.id.action_biometric -> if (item.isChecked) saveChoice(false) else confirmBiometrics()
                 R.id.action_logout -> {
-                    sessao.terminar()
+                    session.logout()
                     openLogin()
                 }
             }
@@ -99,14 +113,14 @@ class MainActivity : AppCompatActivity() {
     /**
      * Preenche um filtro e volta a carregar a lista quando a opção escolhida mudar
      */
-    private fun setupFiltro(spinner: Spinner, @StringRes todos: Int, nomes: List<Int>) {
-        val opcoes = (listOf(todos) + nomes).map { getString(it) }
-        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, opcoes).apply {
+    private fun setupFilter(spinner: Spinner, @StringRes allLabel: Int, labels: List<Int>) {
+        val options = (listOf(allLabel) + labels).map { getString(it) }
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, options).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                carregarAlertas()
+                loadAlerts()
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
@@ -116,49 +130,57 @@ class MainActivity : AppCompatActivity() {
     /**
      * Pede à API as ocorrências que correspondem aos filtros escolhidos
      */
-    private fun carregarAlertas() {
+    private fun loadAlerts() {
         // a posição 0 é "todos"; nesse caso o valor é null e o filtro não é enviado
-        val estado = Estado.entries.getOrNull(binding.spinnerStatus.selectedItemPosition - 1)
-        val categoria = Categoria.entries.getOrNull(binding.spinnerCategory.selectedItemPosition - 1)
+        val status = Status.entries.getOrNull(binding.spinnerStatus.selectedItemPosition - 1)
+        val category = Category.entries.getOrNull(binding.spinnerCategory.selectedItemPosition - 1)
 
-        pedido?.cancel()
+        // cancela o pedido anterior e mostra o indicador de carregamento
+        loadJob?.cancel()
         binding.progressBar.isVisible = true
         binding.listAlerts.isVisible = false
         binding.txtMessage.isVisible = false
         binding.btnRetry.isVisible = false
 
-        pedido = lifecycleScope.launch {
+        loadJob = lifecycleScope.launch {
             try {
-                val resposta = ApiClient.api.listarAlertas(
-                    sessao.autorizacao, estado?.valor, categoria?.valor
+                val response = ApiClient.api.listAlerts(
+                    session.authorization, status?.value, category?.value
                 )
-                val alertas = resposta.body()
+                val alerts = response.body()
 
-                if (resposta.isSuccessful && alertas != null) {
-                    mostrarAlertas(alertas)
-                } else if (resposta.code() == 401) {
-                    sessaoExpirada()
+                if (response.isSuccessful && alerts != null) {
+                    showAlerts(alerts)
+                } else if (response.code() == 401) {
+                    onSessionExpired()
                 } else {
-                    mostrarErro(R.string.list_error)
+                    showError(R.string.list_error)
                 }
             } catch (e: IOException) {
                 // sem internet, ou o servidor não respondeu a tempo
-                mostrarErro(R.string.login_server_error)
+                showError(R.string.login_server_error)
             }
         }
     }
 
-    private fun mostrarAlertas(alertas: List<Alerta>) {
+    /*
+     * Mostra a lista recebida da API,
+     * ou uma mensagem se não houver ocorrências
+     */
+    private fun showAlerts(alerts: List<Alert>) {
         binding.progressBar.isVisible = false
-        adapter.submitList(alertas)
-        binding.listAlerts.isVisible = alertas.isNotEmpty()
+        adapter.submitList(alerts)
+        binding.listAlerts.isVisible = alerts.isNotEmpty()
         binding.txtMessage.setText(R.string.list_empty)
-        binding.txtMessage.isVisible = alertas.isEmpty()
+        binding.txtMessage.isVisible = alerts.isEmpty()
     }
 
-    private fun mostrarErro(@StringRes mensagem: Int) {
+    /*
+     * Mostra o erro e o botão para tentar outra vez
+     */
+    private fun showError(@StringRes message: Int) {
         binding.progressBar.isVisible = false
-        binding.txtMessage.setText(mensagem)
+        binding.txtMessage.setText(message)
         binding.txtMessage.isVisible = true
         binding.btnRetry.isVisible = true
     }
@@ -166,9 +188,9 @@ class MainActivity : AppCompatActivity() {
     /**
      * O token só é válido durante 7 dias; depois disso é preciso fazer login outra vez
      */
-    private fun sessaoExpirada() {
+    private fun onSessionExpired() {
         Toast.makeText(this, R.string.session_expired, Toast.LENGTH_LONG).show()
-        sessao.terminar()
+        session.logout()
         openLogin()
     }
 
@@ -176,39 +198,53 @@ class MainActivity : AppCompatActivity() {
      * Prepara a opção de abrir a app com a impressão digital.
      *      Só aparece se o telemóvel tiver alguma impressão digital registada.
      */
-    private fun setupBiometria() {
-        biometria = Biometria(
+    private fun setupBiometrics() {
+        biometrics = Biometrics(
             this,
-            onSucesso = { guardarEscolha(true) },
-            onErro = { mensagem -> Toast.makeText(this, mensagem, Toast.LENGTH_LONG).show() }
+            onSuccess = { saveChoice(true) },
+            onError = { message -> Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
         )
-        if (!Biometria.disponivel(this)) return
+        if (!Biometrics.isAvailable(this)) return
 
-        opcaoBiometria.isVisible = true
-        opcaoBiometria.isChecked = sessao.biometriaAtiva
+        biometricsOption.isVisible = true
+        biometricsOption.isChecked = session.biometricsEnabled
 
         // Perguntar só uma vez, depois do login
-        if (!sessao.biometriaEscolhida) {
+        if (!session.biometricsChosen) {
             AlertDialog.Builder(this)
                 .setTitle(R.string.biometric_option)
                 .setMessage(R.string.biometric_question)
-                .setPositiveButton(R.string.biometric_yes) { _, _ -> confirmarBiometria() }
-                .setNegativeButton(R.string.biometric_no) { _, _ -> guardarEscolha(false) }
+                .setPositiveButton(R.string.biometric_yes) { _, _ -> confirmBiometrics() }
+                .setNegativeButton(R.string.biometric_no) { _, _ -> saveChoice(false) }
                 .setCancelable(false)
                 .show()
         }
     }
 
-    private fun confirmarBiometria() {
-        biometria.pedir(R.string.biometric_confirm, android.R.string.cancel)
+    // pede a impressão digital antes de ativar a opção
+    private fun confirmBiometrics() {
+        biometrics.request(R.string.biometric_confirm, android.R.string.cancel)
     }
 
-    private fun guardarEscolha(ativa: Boolean) {
-        sessao.biometriaAtiva = ativa
-        Sessao.desbloqueada = true // o utilizador já está dentro da app
-        opcaoBiometria.isChecked = ativa
+    // guarda se o utilizador quer ou não usar a impressão digital
+    private fun saveChoice(enabled: Boolean) {
+        session.biometricsEnabled = enabled
+        Session.unlocked = true // o utilizador já está dentro da app
+        biometricsOption.isChecked = enabled
     }
 
+    /*
+     * Abre o ecrã com a publicação completa.
+     * Só é enviado o id; o resto é pedido à API nesse ecrã.
+     */
+    private fun openDetail(alert: Alert) {
+        detailLauncher.launch(
+            Intent(this, AlertDetailActivity::class.java)
+                .putExtra(AlertDetailActivity.EXTRA_ID, alert.id)
+        )
+    }
+
+    // volta ao login e fecha este ecrã
     private fun openLogin() {
         startActivity(Intent(this, LoginActivity::class.java))
         finish()

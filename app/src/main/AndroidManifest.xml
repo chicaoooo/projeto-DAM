@@ -34,15 +34,18 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".RegistoActivity"
+            android:name=".RegisterActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".MainActivity"
             android:exported="false" />
+        <activity
+            android:name=".AlertDetailActivity"
+            android:exported="false" />
         <!-- configChanges: rodar o telemóvel não interrompe o envio da ocorrência -->
         <activity
-            android:name=".NovaOcorrenciaActivity"
+            android:name=".NewReportActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

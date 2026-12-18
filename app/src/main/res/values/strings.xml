@@ -72,4 +72,14 @@
     <string name="report_missing_category">Escolha uma categoria.</string>
     <string name="report_missing_location">É preciso obter a localização.</string>
     <string name="report_error">Não foi possível publicar a ocorrência.</string>
+    <string name="detail_title">Ocorrência</string>
+    <string name="detail_no_photo">Esta ocorrência não tem fotografia.</string>
+    <string name="detail_error">Não foi possível carregar a ocorrência.</string>
+    <string name="detail_not_found">Esta ocorrência já não existe.</string>
+    <string name="detail_delete">Apagar publicação</string>
+    <string name="detail_delete_question">Quer mesmo apagar esta publicação? Não é possível desfazer.</string>
+    <string name="detail_delete_confirm">Apagar</string>
+    <string name="detail_deleted">Publicação apagada.</string>
+    <string name="detail_delete_error">Não foi possível apagar a publicação.</string>
+    <string name="detail_delete_forbidden">Só pode apagar as suas próprias publicações.</string>
 </resources>
